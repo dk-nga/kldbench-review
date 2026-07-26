@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>KLDBench 판례 검수</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #0f0f0f; color: #e0e0e0;
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ── 헤더 ── */
+.header {
+  position: sticky; top: 0; z-index: 100;
+  background: #1a1a1a; border-bottom: 1px solid #333;
+  padding: 12px 16px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.header h1 { font-size: 16px; font-weight: 600; }
+.progress-text { font-size: 13px; color: #888; }
+.progress-bar {
+  height: 3px; background: #333; margin-top: 4px;
+}
+.progress-fill { height: 100%; background: #4ade80; transition: width 0.3s; }
+
+/* ── 온보딩 ── */
+.onboarding {
+  max-width: 600px; margin: 0 auto; padding: 24px 16px;
+}
+.onboarding h2 { font-size: 20px; margin-bottom: 16px; color: #fff; }
+.onboarding h3 { font-size: 15px; margin: 16px 0 8px; color: #4ade80; }
+.onboarding p, .onboarding li { font-size: 14px; line-height: 1.6; color: #bbb; }
+.onboarding ul { padding-left: 20px; }
+.onboarding .highlight { color: #f87171; font-weight: 600; }
+.code-tag {
+  display: inline-block; background: #2a2a2a; border: 1px solid #444;
+  border-radius: 4px; padding: 1px 6px; font-size: 12px; font-family: monospace;
+  color: #fbbf24; margin: 2px;
+}
+.start-btn {
+  display: block; width: 100%; margin-top: 24px; padding: 16px;
+  background: #4ade80; color: #000; border: none; border-radius: 12px;
+  font-size: 17px; font-weight: 700; cursor: pointer;
+}
+
+/* ── 카드 ── */
+.card-container {
+  max-width: 600px; margin: 0 auto; padding: 8px 12px 140px;
+}
+.card {
+  background: #1a1a1a; border-radius: 12px; margin-bottom: 8px;
+  border: 1px solid #2a2a2a; overflow: hidden;
+}
+.card-header {
+  padding: 12px 16px; background: #222;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.card-meta { font-size: 12px; color: #888; }
+.card-badge {
+  font-size: 11px; padding: 2px 8px; border-radius: 10px;
+  background: #333; color: #aaa;
+}
+.tab-bar {
+  display: flex; border-bottom: 1px solid #333; background: #1a1a1a;
+}
+.tab-btn {
+  flex: 1; padding: 10px 4px; text-align: center; font-size: 12px;
+  background: none; border: none; color: #888; cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.tab-btn.active { color: #4ade80; border-bottom-color: #4ade80; }
+.tab-content {
+  padding: 16px; font-size: 13px; line-height: 1.7;
+  max-height: 50vh; overflow-y: auto; white-space: pre-wrap;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ── 판정 패널 ── */
+.verdict-panel {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: #1a1a1a; border-top: 1px solid #333;
+  padding: 12px 16px; padding-bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 100;
+}
+.verdict-btns {
+  display: flex; gap: 12px; margin-bottom: 8px;
+}
+.btn-pass, .btn-fail {
+  flex: 1; padding: 14px; border: none; border-radius: 10px;
+  font-size: 18px; font-weight: 700; cursor: pointer;
+}
+.btn-pass { background: #22c55e; color: #fff; }
+.btn-fail { background: #ef4444; color: #fff; }
+.btn-pass:active { background: #16a34a; }
+.btn-fail:active { background: #dc2626; }
+
+/* ── X 사유 모달 ── */
+.fail-modal {
+  display: none; position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.85);
+  justify-content: center; align-items: flex-end;
+}
+.fail-modal.show { display: flex; }
+.fail-sheet {
+  background: #1a1a1a; width: 100%; max-width: 600px;
+  border-radius: 16px 16px 0 0; padding: 20px 16px;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  max-height: 80vh; overflow-y: auto;
+}
+.fail-sheet h3 { font-size: 16px; margin-bottom: 12px; color: #f87171; }
+.fail-sheet h4 { font-size: 13px; margin: 12px 0 8px; color: #888; }
+.reason-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.reason-chip {
+  padding: 10px 12px; background: #2a2a2a; border: 2px solid #333;
+  border-radius: 8px; font-size: 13px; cursor: pointer; text-align: center;
+  transition: all 0.15s;
+}
+.reason-chip.selected { border-color: #f87171; background: #3a1a1a; color: #f87171; }
+.reason-chip.leak { border-color: #fbbf24; }
+.reason-chip.leak.selected { border-color: #f87171; background: #3a1a1a; }
+.severity-btns { display: flex; gap: 8px; margin-top: 4px; }
+.sev-btn {
+  flex: 1; padding: 10px; background: #2a2a2a; border: 2px solid #333;
+  border-radius: 8px; font-size: 13px; cursor: pointer; text-align: center;
+}
+.sev-btn.selected { border-color: #fbbf24; background: #3a2a0a; color: #fbbf24; }
+.comment-box {
+  width: 100%; margin-top: 8px; padding: 10px; background: #222;
+  border: 1px solid #333; border-radius: 8px; color: #e0e0e0;
+  font-size: 13px; resize: none; min-height: 60px;
+}
+.submit-fail {
+  width: 100%; margin-top: 12px; padding: 14px; background: #ef4444;
+  color: #fff; border: none; border-radius: 10px;
+  font-size: 16px; font-weight: 700; cursor: pointer;
+}
+.submit-fail:disabled { opacity: 0.4; }
+
+/* ── 완료 ── */
+.done-screen {
+  text-align: center; padding: 60px 24px;
+}
+.done-screen h2 { font-size: 24px; margin-bottom: 16px; }
+.export-btn {
+  display: inline-block; margin-top: 16px; padding: 14px 32px;
+  background: #4ade80; color: #000; border: none; border-radius: 10px;
+  font-size: 16px; font-weight: 700; cursor: pointer;
+}
+.skip-btn {
+  background: #333; color: #aaa; border: none; padding: 8px 16px;
+  border-radius: 8px; font-size: 12px; cursor: pointer; margin-left: 8px;
+}
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- 헤더 -->
+<div class="header">
+  <div>
+    <h1>KLDBench 검수</h1>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+  <div style="text-align:right">
+    <div class="progress-text" id="progressText">0 / 270</div>
+    <button class="skip-btn" onclick="exportCSV()">내보내기</button>
+  </div>
+</div>
+
+<!-- 온보딩 -->
+<div class="onboarding" id="onboarding">
+  <h2>판례 검수 안내</h2>
+  <h3>무엇을 봐야 하나요?</h3>
+  <p>원 판결문(full_text)의 <b>법적 의미</b>가 재구성본/영문번역에 왜곡·누락 없이 담겼는지 <b>하나만</b> 봅니다.</p>
+  <p style="margin-top:8px">⚠️ 판결 결과가 타당한지, 문장이 매끄러운지, 번역이 세련됐는지는 <b>평가 대상이 아닙니다.</b></p>
+
+  <h3>O (Pass)</h3>
+  <p>법적 의미가 보존됨. 표현이 조금 달라도 법적 의미가 같으면 O.</p>
+
+  <h3>X (Fail) — 사유 코드</h3>
+  <ul>
+    <li><span class="code-tag">OMIT</span> 원문의 사실관계·법리가 빠짐</li>
+    <li><span class="code-tag">DISTORT</span> 뉘앙스·조건·인과관계가 바뀜</li>
+    <li><span class="code-tag highlight">LEAK</span> 대법원 결론(파기·기각) 표현이 섞여 들어감 → <b>발견 즉시 중대</b></li>
+    <li><span class="code-tag">TERM</span> 법률 용어 오역</li>
+    <li><span class="code-tag">STALE_LAW</span> 조문 시행 버전 불일치</li>
+    <li><span class="code-tag">STRUCT</span> 문단 순서 어긋남 / 과도한 요약</li>
+    <li><span class="code-tag">OTHER</span> 코멘트에 서술</li>
+  </ul>
+
+  <h3>심각도 (X인 경우)</h3>
+  <p><b>경미</b> — 법적 결론에 영향 없음 &nbsp;|&nbsp; <b>중대</b> — 법적 의미가 실질적으로 바뀜</p>
+
+  <button class="start-btn" onclick="startReview()">검수 시작 (270건)</button>
+</div>
+
+<!-- 카드 -->
+<div class="card-container hidden" id="cardContainer">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-meta" id="cardMeta"></span>
+      <span class="card-badge" id="cardBadge"></span>
+    </div>
+    <div class="tab-bar" id="tabBar"></div>
+    <div class="tab-content" id="tabContent"></div>
+  </div>
+</div>
+
+<!-- 판정 패널 -->
+<div class="verdict-panel hidden" id="verdictPanel">
+  <div class="verdict-btns">
+    <button class="btn-pass" onclick="submitPass()">⭕ Pass</button>
+    <button class="btn-fail" onclick="openFailModal()">❌ Fail</button>
+  </div>
+</div>
+
+<!-- X 사유 모달 -->
+<div class="fail-modal" id="failModal">
+  <div class="fail-sheet">
+    <h3>❌ 실패 사유 선택</h3>
+    <div class="reason-grid" id="reasonGrid"></div>
+    <h4>심각도</h4>
+    <div class="severity-btns" id="severityBtns"></div>
+    <h4>코멘트 (선택)</h4>
+    <textarea class="comment-box" id="commentBox" placeholder="추가 설명..."></textarea>
+    <button class="submit-fail" id="submitFailBtn" onclick="submitFail()" disabled>제출</button>
+    <button style="width:100%;margin-top:8px;padding:10px;background:none;border:1px solid #444;border-radius:8px;color:#888;cursor:pointer" onclick="closeFailModal()">취소</button>
+  </div>
+</div>
+
+<!-- 완료 화면 -->
+<div class="done-screen hidden" id="doneScreen">
+  <h2>🎉 검수 완료!</h2>
+  <p id="doneSummary"></p>
+  <button class="export-btn" onclick="exportCSV()">CSV 내보내기</button>
+</div>
+
+<script>
+let DATA = [];
+let currentIdx = 0;
+let results = {};
+let activeTab = 0;
+
+const REASONS = [
+  { code: 'OMIT', label: '누락 (OMIT)', isLeak: false },
+  { code: 'DISTORT', label: '왜곡 (DISTORT)', isLeak: false },
+  { code: 'LEAK', label: '⚠️ 리키지 (LEAK)', isLeak: true },
+  { code: 'TERM', label: '용어오역 (TERM)', isLeak: false },
+  { code: 'STALE_LAW', label: '조문불일치 (STALE)', isLeak: false },
+  { code: 'STRUCT', label: '구조오류 (STRUCT)', isLeak: false },
+  { code: 'OTHER', label: '기타 (OTHER)', isLeak: false },
+];
+const SEVERITIES = ['경미', '중대'];
+
+let selectedReasons = new Set();
+let selectedSeverity = '';
+
+// 데이터 로드
+fetch('review_data.json')
+  .then(r => r.json())
+  .then(d => {
+    DATA = d;
+    // localStorage에서 기존 진행 복원
+    const saved = localStorage.getItem('kldbench_results');
+    if (saved) {
+      results = JSON.parse(saved);
+      currentIdx = Object.keys(results).length;
+    }
+    updateProgress();
+  })
+  .catch(() => {
+    document.body.innerHTML = '<p style="padding:24px;color:#f87171">review_data.json 로드 실패</p>';
+  });
+
+function updateProgress() {
+  const done = Object.keys(results).length;
+  const total = DATA.length;
+  document.getElementById('progressText').textContent = `${done} / ${total}`;
+  document.getElementById('progressFill').style.width = `${(done/total*100)}%`;
+}
+
+function startReview() {
+  document.getElementById('onboarding').classList.add('hidden');
+  document.getElementById('cardContainer').classList.remove('hidden');
+  document.getElementById('verdictPanel').classList.remove('hidden');
+  if (currentIdx >= DATA.length) {
+    showDone();
+  } else {
+    renderCard();
+  }
+}
+
+function renderCard() {
+  const item = DATA[currentIdx];
+  document.getElementById('cardMeta').textContent =
+    `#${currentIdx + 1} · ${item.case_id} · ${item.category}`;
+  document.getElementById('cardBadge').textContent = item.label;
+
+  // 탭 구성
+  const tabs = [
+    { label: '원문', content: item.full_text || '(없음)' },
+    { label: '재구성', content: item.input_text || '(없음)' },
+    { label: 'Facts(EN)', content: item.facts_eng || '(없음)' },
+    { label: 'Court(EN)', content: item.court_eng || '(없음)' },
+    { label: 'Appeal(EN)', content: item.grounds_eng || '(없음)' },
+  ];
+
+  const tabBar = document.getElementById('tabBar');
+  tabBar.innerHTML = '';
+  tabs.forEach((t, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn' + (i === 0 ? ' active' : '');
+    btn.textContent = t.label;
+    btn.onclick = () => {
+      tabBar.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tabContent').textContent = t.content;
+      activeTab = i;
+    };
+    tabBar.appendChild(btn);
+  });
+
+  document.getElementById('tabContent').textContent = tabs[0].content;
+  activeTab = 0;
+  window.scrollTo(0, 0);
+}
+
+function submitPass() {
+  const item = DATA[currentIdx];
+  results[item.review_uid] = {
+    review_uid: item.review_uid,
+    case_id: item.case_id,
+    verdict: 'Pass',
+    reasons: '',
+    severity: '',
+    comment: '',
+  };
+  saveAndNext();
+}
+
+function openFailModal() {
+  selectedReasons.clear();
+  selectedSeverity = '';
+  document.getElementById('commentBox').value = '';
+  renderReasonGrid();
+  renderSeverityBtns();
+  updateSubmitBtn();
+  document.getElementById('failModal').classList.add('show');
+}
+
+function closeFailModal() {
+  document.getElementById('failModal').classList.remove('show');
+}
+
+function renderReasonGrid() {
+  const grid = document.getElementById('reasonGrid');
+  grid.innerHTML = '';
+  REASONS.forEach(r => {
+    const chip = document.createElement('div');
+    chip.className = 'reason-chip' + (r.isLeak ? ' leak' : '') +
+      (selectedReasons.has(r.code) ? ' selected' : '');
+    chip.textContent = r.label;
+    chip.onclick = () => {
+      if (selectedReasons.has(r.code)) {
+        selectedReasons.delete(r.code);
+        if (r.code === 'LEAK' && selectedSeverity === '중대') {
+          selectedSeverity = '';
+          renderSeverityBtns();
+        }
+      } else {
+        selectedReasons.add(r.code);
+        if (r.code === 'LEAK') {
+          selectedSeverity = '중대';
+          renderSeverityBtns();
+        }
+      }
+      renderReasonGrid();
+      updateSubmitBtn();
+    };
+    grid.appendChild(chip);
+  });
+}
+
+function renderSeverityBtns() {
+  const cont = document.getElementById('severityBtns');
+  cont.innerHTML = '';
+  SEVERITIES.forEach(s => {
+    const btn = document.createElement('div');
+    btn.className = 'sev-btn' + (selectedSeverity === s ? ' selected' : '');
+    btn.textContent = s;
+    btn.onclick = () => {
+      selectedSeverity = s;
+      renderSeverityBtns();
+      updateSubmitBtn();
+    };
+    cont.appendChild(btn);
+  });
+}
+
+function updateSubmitBtn() {
+  const btn = document.getElementById('submitFailBtn');
+  btn.disabled = !(selectedReasons.size > 0 && selectedSeverity);
+}
+
+function submitFail() {
+  const item = DATA[currentIdx];
+  results[item.review_uid] = {
+    review_uid: item.review_uid,
+    case_id: item.case_id,
+    verdict: 'Fail',
+    reasons: Array.from(selectedReasons).join(','),
+    severity: selectedSeverity,
+    comment: document.getElementById('commentBox').value.trim(),
+  };
+  closeFailModal();
+  saveAndNext();
+}
+
+function saveAndNext() {
+  localStorage.setItem('kldbench_results', JSON.stringify(results));
+  currentIdx++;
+  updateProgress();
+  if (currentIdx >= DATA.length) {
+    showDone();
+  } else {
+    renderCard();
+  }
+}
+
+function showDone() {
+  document.getElementById('cardContainer').classList.add('hidden');
+  document.getElementById('verdictPanel').classList.add('hidden');
+  document.getElementById('doneScreen').classList.remove('hidden');
+
+  const total = Object.keys(results).length;
+  const pass = Object.values(results).filter(r => r.verdict === 'Pass').length;
+  const fail = total - pass;
+  const severe = Object.values(results).filter(r => r.severity === '중대').length;
+  document.getElementById('doneSummary').innerHTML =
+    `총 ${total}건 완료<br>Pass: ${pass} / Fail: ${fail} (중대: ${severe})`;
+}
+
+function exportCSV() {
+  const rows = [['review_uid','case_id','verdict','reasons','severity','comment']];
+  for (const r of Object.values(results)) {
+    rows.push([r.review_uid, r.case_id, r.verdict, r.reasons, r.severity, r.comment]);
+  }
+  const csv = rows.map(r => r.map(c => `"${(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `kldbench_review_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>

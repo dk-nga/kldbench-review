@@ -93,19 +93,10 @@ body {
 .info-chip.era { background: #2a2a1a; color: #fbbf24; }
 .info-chip.mt { background: #2a1a2a; color: #c084fc; }
 
-.tab-bar {
-  display: flex; border-bottom: 1px solid #333; background: #1a1a1a;
-}
-.tab-btn {
-  flex: 1; padding: 10px 4px; text-align: center; font-size: 12px;
-  background: none; border: none; color: #888; cursor: pointer;
-  border-bottom: 2px solid transparent;
-}
-.tab-btn.active { color: #4ade80; border-bottom-color: #4ade80; }
-.tab-content {
-  padding: 16px; font-size: 13px; line-height: 1.7;
-  max-height: 50vh; overflow-y: auto; white-space: pre-wrap;
-  -webkit-overflow-scrolling: touch;
+.split-pane {
+  padding: 12px 16px; font-size: 13px; line-height: 1.7;
+  max-height: 40vh; overflow-y: auto; white-space: pre-wrap;
+  -webkit-overflow-scrolling: touch; background: #111;
 }
 
 /* ── 판정 패널 ── */
@@ -237,8 +228,10 @@ body {
 <div class="card-container hidden" id="cardContainer">
   <div class="card">
     <div class="card-header" id="cardHeader"></div>
-    <div class="tab-bar" id="tabBar"></div>
-    <div class="tab-content" id="tabContent"></div>
+    <div class="split-label" style="padding:8px 16px 4px;font-size:11px;font-weight:700;color:#4ade80;background:#1a1a1a;border-bottom:1px solid #222">▼ 원문 (판결문)</div>
+    <div class="split-pane" id="paneOriginal"></div>
+    <div class="split-label" style="padding:8px 16px 4px;font-size:11px;font-weight:700;color:#fbbf24;background:#1a1a1a;border-top:2px solid #333;border-bottom:1px solid #222">▼ 재구성본 (검수 대상)</div>
+    <div class="split-pane" id="paneReconstructed"></div>
   </div>
 </div>
 
@@ -404,29 +397,8 @@ function renderCard() {
     </div>
   `;
 
-  const tabs = [
-    { label: '원문', content: item.full_text || '(없음)' },
-    { label: '재구성', content: item.input_text || '(없음)' },
-    { label: '사실관계(EN)', content: item.facts_eng || '(없음)' },
-    { label: '원심(EN)', content: item.court_eng || '(없음)' },
-    { label: '상고이유(EN)', content: item.grounds_eng || '(없음)' },
-  ];
-
-  const tabBar = document.getElementById('tabBar');
-  tabBar.innerHTML = '';
-  tabs.forEach((t, i) => {
-    const btn = document.createElement('button');
-    btn.className = 'tab-btn' + (i === 0 ? ' active' : '');
-    btn.textContent = t.label;
-    btn.onclick = () => {
-      tabBar.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById('tabContent').textContent = t.content;
-    };
-    tabBar.appendChild(btn);
-  });
-
-  document.getElementById('tabContent').textContent = tabs[0].content;
+  document.getElementById('paneOriginal').textContent = item.full_text || '(없음)';
+  document.getElementById('paneReconstructed').textContent = item.input_text || '(없음)';
   window.scrollTo(0, 0);
 }
 

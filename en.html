@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>영문 번역 검토 30건</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky case header + 블록마다 한국어 | 영어 2단 대조, 맨 아래 판정 바. 좁으면 한 줄로 쌓임 */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2420; --muted: #5f6b64; --line: #dfe3df;
+  --accent: #2f5d50; --accent-soft: #e3eee9; --mt: #8a5a00; --mt-soft: #fbf0d9;
+  --ok: #2f7d4f; --ok-soft: #e2f2e7; --bad: #b23b2e; --bad-soft: #f8e3df;
+  --ko: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --en: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141917; --panel: #1b211e; --fg: #e4e9e5; --muted: #9aa69f; --line: #2c3430;
+  --accent: #8cc7b3; --accent-soft: #23332d; --mt: #f0c26b; --mt-soft: #3a2f17;
+  --ok: #7fd19c; --ok-soft: #1f3327; --bad: #f08a7c; --bad-soft: #3d2320; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141917; --panel: #1b211e; --fg: #e4e9e5; --muted: #9aa69f; --line: #2c3430;
+  --accent: #8cc7b3; --accent-soft: #23332d; --mt: #f0c26b; --mt-soft: #3a2f17;
+  --ok: #7fd19c; --ok-soft: #1f3327; --bad: #f08a7c; --bad-soft: #3d2320; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--ko); line-height: 1.6; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 140px; display: grid; gap: 16px; }
+h1 { font-size: 20px; margin: 0; text-wrap: balance; }
+.intro { color: var(--muted); font-size: 13.5px; margin: 4px 0 0; max-width: 70ch; }
+.status { font-size: 12.5px; color: var(--muted); }
+.status.warn { color: var(--bad); }
+.strip { display: flex; flex-wrap: wrap; gap: 4px; }
+.strip button { width: 30px; height: 26px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 4px; font: 500 11px var(--mono); cursor: pointer; padding: 0; }
+.strip button.o { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.strip button.x { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+.strip button.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
+.case-head { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding-block: 8px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.case-head .no { font: 500 13px var(--mono); color: var(--accent); }
+.case-head .name { font-weight: 700; font-size: 17px; }
+.meta { font: 12px var(--mono); color: var(--muted); }
+.tag { font: 500 11px var(--mono); padding: 1px 6px; border-radius: 3px; background: var(--accent-soft); color: var(--accent); }
+.block { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.block h2 { margin: 0; font-size: 13px; letter-spacing: .04em; color: var(--muted); padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; }
+.pair > div { padding: 12px 14px; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pair .ko { font-family: var(--ko); font-size: 14.5px; border-right: 1px solid var(--line); }
+.pair .en { font-family: var(--en); font-size: 15.5px; line-height: 1.55; }
+.lang { display: block; font: 500 10.5px var(--mono); letter-spacing: .08em; color: var(--muted); margin-bottom: 4px; }
+mark.mt { background: var(--mt-soft); color: var(--mt); font: 500 10px var(--mono); padding: 0 3px; border-radius: 2px; }
+@media (max-width: 720px) { .pair { grid-template-columns: 1fr; } .pair .ko { border-right: 0; border-bottom: 1px solid var(--line); } }
+.judge { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.judge-in { max-width: 1200px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 10px; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.btn { border: 1px solid var(--line); background: var(--panel); color: var(--fg); border-radius: 5px; padding: 6px 12px; font: 500 13px var(--ko); cursor: pointer; }
+.btn:focus-visible, .strip button:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.o[aria-pressed="true"] { background: var(--ok); color: var(--panel); border-color: var(--ok); }
+.btn.x[aria-pressed="true"] { background: var(--bad); color: var(--panel); border-color: var(--bad); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips[hidden] { display: none !important; }
+.chip { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 3px 10px; font: 12.5px var(--ko); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+#note { flex: 1 1 200px; min-width: 0; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 5px; padding: 6px 8px; font: 13px var(--ko); }
+.nav { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.saved { font: 11.5px var(--mono); color: var(--muted); min-width: 4em; }
+@media (prefers-reduced-motion: no-preference) { .btn, .chip { transition: background .12s; } }
+body { margin: 0; }
+</style>
+</head><body>
+
+<div class="wrap">
+  <header>
+    <h1>판례 영문 번역 검토 — 30건</h1>
+    <p class="intro">왼쪽 한국어 원문 블록의 법적 의미가 오른쪽 영어 번역에 그대로 담겼는지만 봐주세요. 문체와 자연스러움은 보지 않으셔도 됩니다. <mark class="mt">MT</mark> 표시는 번역 단계에서 용어집에 없어 기계가 새로 판단한 표현입니다. 판정은 이 브라우저에 바로 저장되고, 끝나면 아래 <b>CSV 내보내기</b>로 파일을 보내주시면 됩니다.</p>
+    <p class="status" id="status">불러오는 중…</p>
+  </header>
+  <nav class="strip" id="strip" aria-label="사건 목록"></nav>
+  <div class="case-head" id="head"></div>
+  <main id="blocks" style="display:grid;gap:12px"></main>
+</div>
+
+<div class="judge">
+  <div class="judge-in">
+    <button class="btn o" id="bO" aria-pressed="false">O 의미 보존</button>
+    <button class="btn x" id="bX" aria-pressed="false">X 문제 있음</button>
+    <div class="chips" id="chips" hidden>
+      <button class="chip" data-r="OMIT" aria-pressed="false">누락</button>
+      <button class="chip" data-r="DISTORT" aria-pressed="false">왜곡</button>
+      <button class="chip" data-r="TERM" aria-pressed="false">용어 오역</button>
+      <button class="chip" data-r="OTHER" aria-pressed="false">기타</button>
+      <button class="chip" data-s="major" aria-pressed="false">중대</button>
+    </div>
+    <input id="note" type="text" placeholder="메모 (선택)">
+    <div class="nav">
+      <span class="saved" id="saved"></span>
+      <button class="btn" id="csv">CSV 내보내기</button>
+      <button class="btn" id="prev">← 이전</button>
+      <button class="btn" id="next">다음 →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let cases = [], idx = 0, verdicts = {};
+  const LS = 'en_review_30_v1';
+  const loadLocal = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch { return {}; } };
+  const saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify(verdicts)); } catch {} };
+
+  function textWithMT(el, s) {
+    el.textContent = '';
+    String(s || '').split('[MT]').forEach((part, i, arr) => {
+      el.append(document.createTextNode(part));
+      if (i < arr.length - 1) { const m = document.createElement('mark'); m.className = 'mt'; m.textContent = 'MT'; el.append(m); }
+    });
+  }
+
+  function renderStrip() {
+    const s = $('strip'); s.textContent = '';
+    cases.forEach((c, i) => {
+      const b = document.createElement('button');
+      const v = verdicts[c.case_id];
+      b.textContent = c.no;
+      b.className = (v ? (v.verdict === 'O' ? 'o' : 'x') : '') + (i === idx ? ' cur' : '');
+      b.setAttribute('aria-label', c.no + '번 ' + (v ? v.verdict : '미검토'));
+      b.onclick = () => { idx = i; render(); };
+      s.append(b);
+    });
+    const done = cases.filter(c => verdicts[c.case_id]).length;
+    const nx = cases.filter(c => verdicts[c.case_id]?.verdict === 'X').length;
+    const st = $('status');
+        st.textContent = `${done} / ${cases.length}건 검토 · X ${nx}건` ;
+  }
+
+  function renderJudge() {
+    const v = verdicts[cases[idx].case_id] || {};
+    $('bO').setAttribute('aria-pressed', String(v.verdict === 'O'));
+    $('bX').setAttribute('aria-pressed', String(v.verdict === 'X'));
+    $('chips').hidden = v.verdict !== 'X';
+    document.querySelectorAll('.chip[data-r]').forEach(c => c.setAttribute('aria-pressed', String((v.reasons || []).includes(c.dataset.r))));
+    document.querySelector('.chip[data-s]').setAttribute('aria-pressed', String(v.severity === 'major'));
+    if (document.activeElement !== $('note')) $('note').value = v.note || '';
+  }
+
+  function render() {
+    const c = cases[idx];
+    const h = $('head'); h.textContent = '';
+    const add = (cls, t) => { const e = document.createElement('span'); e.className = cls; e.textContent = t; h.append(e); return e; };
+    add('no', `#${c.no} / ${cases.length}`); add('name', c.case_name);
+    add('meta', `${c.case_id} · ${c.date} · ${c.category}`);
+    const bl = $('blocks'); bl.textContent = '';
+    c.blocks.forEach(b => {
+      const sec = document.createElement('section'); sec.className = 'block';
+      const h2 = document.createElement('h2'); h2.textContent = b.name; sec.append(h2);
+      const pair = document.createElement('div'); pair.className = 'pair';
+      const ko = document.createElement('div'); ko.className = 'ko';
+      const en = document.createElement('div'); en.className = 'en'; en.lang = 'en';
+      const l1 = document.createElement('span'); l1.className = 'lang'; l1.textContent = '한국어';
+      const l2 = document.createElement('span'); l2.className = 'lang'; l2.textContent = 'ENGLISH';
+      const t1 = document.createElement('div'); t1.textContent = b.ko || '(없음)';
+      const t2 = document.createElement('div'); textWithMT(t2, b.en || '(none)');
+      ko.append(l1, t1); en.append(l2, t2); pair.append(ko, en); sec.append(pair); bl.append(sec);
+    });
+    $('prev').disabled = idx === 0; $('next').disabled = idx === cases.length - 1;
+    renderStrip(); renderJudge();
+    try { localStorage.setItem(LS + '_idx', String(idx)); } catch {}
+  }
+
+  let saveTimer = null;
+  async function persist(id) {
+    saveLocal(); renderStrip();
+    $('saved').textContent = '저장됨';
+  }
+
+  function update(patch) {
+    const id = cases[idx].case_id;
+    const cur = { ...(verdicts[id] || {}) , ...patch };
+    if (cur.verdict === 'O') { cur.reasons = []; cur.severity = null; }
+    verdicts[id] = cur; renderJudge(); persist(id);
+  }
+
+  $('bO').onclick = () => update({ verdict: 'O' });
+  $('bX').onclick = () => update({ verdict: 'X' });
+  document.querySelectorAll('.chip[data-r]').forEach(c => c.onclick = () => {
+    const v = verdicts[cases[idx].case_id] || {}; const r = new Set(v.reasons || []);
+    r.has(c.dataset.r) ? r.delete(c.dataset.r) : r.add(c.dataset.r);
+    update({ reasons: [...r] });
+  });
+  document.querySelector('.chip[data-s]').onclick = () => {
+    const v = verdicts[cases[idx].case_id] || {};
+    update({ severity: v.severity === 'major' ? 'minor' : 'major' });
+  };
+  $('note').oninput = () => { clearTimeout(saveTimer); const val = $('note').value; saveTimer = setTimeout(() => update({ note: val }), 600); };
+  $('prev').onclick = () => { if (idx > 0) { idx--; render(); scrollTo(0, 0); } };
+  $('next').onclick = () => { if (idx < cases.length - 1) { idx++; render(); scrollTo(0, 0); } };
+
+  $('csv').onclick = () => {
+    const q = (x) => '"' + String(x ?? '').replace(/"/g, '""') + '"';
+    const rows = [['no','case_id','case_name','verdict','reasons','severity','note'].join(',')];
+    cases.forEach(c => { const v = verdicts[c.case_id] || {}; rows.push([c.no, c.case_id, c.case_name, v.verdict || '', (v.reasons || []).join('|'), v.severity || '', v.note || ''].map(q).join(',')); });
+    const blob = new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'en_review_30_' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  async function boot() {
+    verdicts = loadLocal();
+    try { idx = Math.max(0, parseInt(localStorage.getItem(LS + '_idx') || '0', 10) || 0); } catch {}
+    try { cases = await (await fetch('en_cases.json')).json(); }
+    catch { $('status').textContent = '사건 데이터를 불러오지 못했습니다. 새로고침해 주세요.'; return; }
+    if (idx >= cases.length) idx = 0;
+    render();
+    renderStrip();
+  }
+  boot();
+})();
+</script>
+</body></html>
